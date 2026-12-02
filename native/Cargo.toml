@@ -1,0 +1,14 @@
+[workspace]
+members = ["maglev-core", "maglev-node"]
+resolver = "2"
+
+[patch.crates-io]
+librqbit = { path = "maglev-core/vendor/librqbit" }
+librqbit-core = { path = "maglev-core/vendor/librqbit-core" }
+rustls-platform-verifier = { path = "maglev-core/vendor/rustls-platform-verifier" }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

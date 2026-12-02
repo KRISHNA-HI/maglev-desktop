@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "skipLibCheck": true,
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "strict": true,
+    "baseUrl": ".",
+    "paths": {
+      "maglev-engine": ["src/shims/maglev-engine.ts"],
+      "expo-sqlite/kv-store": ["src/shims/kv-store.ts"],
+      "expo-sqlite": ["src/shims/expo-sqlite.ts"],
+      "expo-secure-store": ["src/shims/expo-secure-store.ts"],
+      "expo-constants": ["src/shims/expo-constants.ts"],
+      "expo-document-picker": ["src/shims/expo-document-picker.ts"],
+      "expo-file-system": ["src/shims/expo-file-system.ts"],
+      "expo-modules-core": ["src/shims/expo-modules-core.ts"],
+      "expo-router": ["src/shims/expo-router.ts"],
+      "react-native": ["src/shims/react-native.ts"]
+    }
+  },
+  "include": ["src", "constants", "utils"],
+  "exclude": ["node_modules", "dist", "dist-electron"]
+}

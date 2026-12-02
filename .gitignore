@@ -1,0 +1,17 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+dist-electron/
+release/
+
+# Rust build artifacts & compiled native binaries
+native/target/
+native/maglev-node/*.node
+
+# Optional local binary overrides
+resources/bin/
+
+# Logs & OS files
+*.log
+.DS_Store
+Thumbs.db

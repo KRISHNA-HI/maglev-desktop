@@ -1,0 +1,195 @@
+/**
+ * Browser prefs: persisted in the kv store, read through a hook.
+ * The pure URL helpers live in utils/browserUrl.ts and are re-exported here.
+ */
+import { useSyncExternalStore } from 'react';
+import { kvGet, kvSet } from './kv.ts';
+import { SEARCH_ENGINES, type SearchEngine } from '../browserUrl.ts';
+import { normalizeSiteHost } from '../browser/popups.ts';
+
+export { toBrowserUrl, SEARCH_ENGINES } from '../browserUrl.ts';
+export type { SearchEngine, BrowserTarget } from '../browserUrl.ts';
+
+/** The upstream address of the bundled list (its header says where it came from). */
+export const DEFAULT_BLOCKLIST_URL = 'https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts';
+
+export interface BrowserPrefs {
+  adBlock: boolean;
+  /** Sites the user allowed ads on, without `www.`. */
+  allowAdsHosts: string[];
+  /** https addresses of block lists. */
+  blocklistUrls: string[];
+  desktopMode: boolean;
+  /** Hide video and audio under 1 MB and images under 50 KB in the found-files list. */
+  hideSmallFiles: boolean;
+  searchEngine: SearchEngine;
+  /** Keep a history of the pages opened in the browser. */
+  saveHistory: boolean;
+  /** Offer history matches under the address bar. */
+  suggestFromHistory: boolean;
+  /** Empty the history when Maglev closes, and again on the next start. */
+  clearHistoryOnClose: boolean;
+  /** What to do with pop-ups and redirects the user didn't tap for. */
+  popupPolicy: PopupPolicy;
+  /** Sites allowed to open pop-ups and redirects, normalised (no `www.` or `m.`; matched by suffix). */
+  popupAllowHosts: string[];
+  /**
+   * Sites whose pop-ups and redirects are always blocked, normalised the same way. Precedence: block list > allow list >
+   * policy (utils/browser/popups.ts `decideNewWindow`). Set by the card's Block button and Settings › Blocked pop-ups.
+   */
+  popupBlockHosts: string[];
+  /** Page text size in percent. Always one of the values `normalizeTextZoom` returns. */
+  browserTextZoom: number;
+  /**
+   * Private browsing: no history written or suggested, tabs kept in memory only, and cookies of the sites visited
+   * wiped when the browser is left (utils/browser/privateSession.ts). UI only; never reaches the engine.
+   */
+  privateBrowsing: boolean;
+  /** Darken pages that only have a light look while Maglev is dark. UI only; the view gets it as a prop. */
+  darkPages: boolean;
+  /** Start page: the frequent sites section (read from history). */
+  showFrequentSites: boolean;
+  /** Start page: the bookmark tiles. */
+  showBookmarksOnStart: boolean;
+  /** Which quality a video stream picks first: the highest, the highest at or below 1080p or 720p, or none (ask). */
+  streamQuality: StreamQuality;
+  /** Refuse cookies set by other sites than the one in the address bar. Read by the browser view. */
+  blockThirdPartyCookies: boolean;
+  /** Try the https:// address of an http:// page first. Read by the browser view. */
+  httpsFirst: boolean;
+}
+
+/** Quality a stream starts on. 'ask' preselects nothing, so the user picks in the stream sheet. */
+export type StreamQuality = 'best' | '1080' | '720' | 'ask';
+export const STREAM_QUALITIES: readonly StreamQuality[] = ['best', '1080', '720', 'ask'];
+
+export const TEXT_ZOOM_MIN = 50;
+export const TEXT_ZOOM_MAX = 200;
+export const TEXT_ZOOM_DEFAULT = 100;
+/** The size sheet moves in steps of this many percent. */
+export const TEXT_ZOOM_STEP = 10;
+
+/**
+ * Not a number: 100. Otherwise clamped to 50..200 and rounded to the nearest 5. The Settings chips include 115 and
+ * 175, which a step of 10 would move, and every other chip and every sheet step (from a multiple of 5) already sits
+ * on a multiple of 5, so a step of 5 keeps them all exact.
+ */
+export function normalizeTextZoom(v: unknown): number {
+  if (typeof v !== 'number' || !Number.isFinite(v)) return TEXT_ZOOM_DEFAULT;
+  return Math.round(Math.min(TEXT_ZOOM_MAX, Math.max(TEXT_ZOOM_MIN, v)) / 5) * 5;
+}
+
+export type PopupPolicy = 'ask' | 'block' | 'allow';
+const POPUP_POLICIES: readonly PopupPolicy[] = ['ask', 'block', 'allow'];
+
+const KEY = 'maglev.browser.prefs.v1';
+
+export function defaultBrowserPrefs(): BrowserPrefs {
+  return {
+    adBlock: true,
+    allowAdsHosts: [],
+    blocklistUrls: [DEFAULT_BLOCKLIST_URL],
+    desktopMode: false,
+    hideSmallFiles: true,
+    searchEngine: 'duckduckgo',
+    saveHistory: true,
+    suggestFromHistory: true,
+    clearHistoryOnClose: false,
+    popupPolicy: 'ask',
+    popupAllowHosts: [],
+    popupBlockHosts: [],
+    browserTextZoom: TEXT_ZOOM_DEFAULT,
+    privateBrowsing: false,
+    darkPages: true,
+    showFrequentSites: true,
+    showBookmarksOnStart: true,
+    streamQuality: 'best',
+    blockThirdPartyCookies: true,
+    httpsFirst: true,
+  };
+}
+
+function strings(v: unknown): string[] {
+  return Array.isArray(v) ? v.filter((s): s is string => typeof s === 'string' && s.trim() !== '').map((s) => s.trim()) : [];
+}
+
+/** A stored list of sites in normalised form: junk dropped, no duplicates. Old blobs without the field give []. */
+function normalizeSiteList(v: unknown): string[] {
+  return [...new Set(strings(v).map(normalizeSiteHost).filter((h) => h !== ''))];
+}
+
+/** Tolerant parse: unknown or missing fields fall back to defaults. */
+export function normalizeBrowserPrefs(raw: unknown): BrowserPrefs {
+  const d = defaultBrowserPrefs();
+  const o = (raw && typeof raw === 'object' ? raw : {}) as Record<string, unknown>;
+  const urls = strings(o.blocklistUrls).filter((u) => /^https:\/\/\S+$/i.test(u));
+  return {
+    adBlock: o.adBlock !== false,
+    allowAdsHosts: [...new Set(strings(o.allowAdsHosts).map((h) => h.toLowerCase()))],
+    blocklistUrls: urls.length ? urls : d.blocklistUrls,
+    desktopMode: o.desktopMode === true,
+    hideSmallFiles: o.hideSmallFiles !== false,
+    searchEngine: (SEARCH_ENGINES as readonly unknown[]).includes(o.searchEngine) ? (o.searchEngine as SearchEngine) : d.searchEngine,
+    saveHistory: o.saveHistory !== false,
+    suggestFromHistory: o.suggestFromHistory !== false,
+    clearHistoryOnClose: o.clearHistoryOnClose === true,
+    popupPolicy: POPUP_POLICIES.includes(o.popupPolicy as PopupPolicy) ? (o.popupPolicy as PopupPolicy) : 'ask',
+    popupAllowHosts: normalizeSiteList(o.popupAllowHosts),
+    popupBlockHosts: normalizeSiteList(o.popupBlockHosts),
+    browserTextZoom: normalizeTextZoom(o.browserTextZoom),
+    privateBrowsing: o.privateBrowsing === true,
+    darkPages: o.darkPages !== false,
+    showFrequentSites: o.showFrequentSites !== false,
+    showBookmarksOnStart: o.showBookmarksOnStart !== false,
+    streamQuality: (STREAM_QUALITIES as readonly unknown[]).includes(o.streamQuality) ? (o.streamQuality as StreamQuality) : d.streamQuality,
+    blockThirdPartyCookies: o.blockThirdPartyCookies !== false,
+    httpsFirst: o.httpsFirst !== false,
+  };
+}
+
+let cache: BrowserPrefs | null = null;
+const listeners = new Set<() => void>();
+
+export function getBrowserPrefs(): BrowserPrefs {
+  if (cache) return cache;
+  let parsed: unknown = null;
+  try {
+    const raw = kvGet(KEY);
+    if (raw) parsed = JSON.parse(raw);
+  } catch {
+    // Unreadable: use defaults for this session.
+  }
+  cache = normalizeBrowserPrefs(parsed);
+  return cache;
+}
+
+export function updateBrowserPrefs(change: Partial<BrowserPrefs> | ((p: BrowserPrefs) => Partial<BrowserPrefs>)): BrowserPrefs {
+  const prev = getBrowserPrefs();
+  const patch = typeof change === 'function' ? change(prev) : change;
+  cache = normalizeBrowserPrefs({ ...prev, ...patch });
+  try {
+    kvSet(KEY, JSON.stringify(cache));
+  } catch {
+    // Kept in memory only.
+  }
+  listeners.forEach((l) => l());
+  return cache;
+}
+
+/** Called after every change to the browser prefs. */
+export function subscribeBrowserPrefs(l: () => void): () => void {
+  return subscribe(l);
+}
+
+function subscribe(l: () => void): () => void {
+  listeners.add(l);
+  return () => {
+    listeners.delete(l);
+  };
+}
+
+/** Reactive prefs plus the updater. */
+export function useBrowserPrefs(): [BrowserPrefs, typeof updateBrowserPrefs] {
+  const prefs = useSyncExternalStore(subscribe, getBrowserPrefs, getBrowserPrefs);
+  return [prefs, updateBrowserPrefs];
+}

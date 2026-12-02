@@ -1,0 +1,17 @@
+[package]
+name = "maglev-node"
+version = "0.1.0"
+edition = "2021"
+description = "Node.js / Electron N-API bridge for maglev-core"
+
+[lib]
+crate-type = ["cdylib"]
+
+[dependencies]
+maglev-core = { path = "../maglev-core" }
+napi = { version = "2", default-features = false, features = ["napi8", "async"] }
+napi-derive = "2"
+parking_lot = "0.13"
+
+[build-dependencies]
+napi-build = "2"
