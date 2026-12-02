@@ -243,7 +243,13 @@ export function App() {
 
       {detailItem && (
         <DetailModal
-          item={detailItem}
+          item={{
+            kind: detailItem.kind,
+            raw:
+              (detailItem.kind === 'torrent'
+                ? torrents.find((t) => t.id === detailItem.raw.id)
+                : downloads.find((d) => d.id === detailItem.raw.id)) ?? detailItem.raw,
+          }}
           onClose={() => setDetailItem(null)}
           onRefresh={() => void refreshTelemetry()}
         />

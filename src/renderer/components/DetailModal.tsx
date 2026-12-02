@@ -67,8 +67,9 @@ export function DetailModal({
     setSearchingSubs(false);
   };
 
-  const raw = item.raw;
+  const raw = item.kind === 'torrent' ? (detail?.snapshot ?? item.raw) : item.raw;
   const folder = item.kind === 'torrent' ? raw.outputFolder : raw.folder;
+  const isVideoDownload = item.kind === 'download' && /\.(mp4|mkv|webm|avi|mov|m4v)$/i.test(raw.name || '');
 
   return (
     <div className="modal-backdrop" onClick={onClose}>
@@ -77,11 +78,21 @@ export function DetailModal({
           <div style={{ minWidth: 0 }}>
             <div className="heading" style={{ fontSize: 16, fontWeight: 700, wordBreak: 'break-word' }}>{raw.name}</div>
             <div className="mono" style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 4 }}>
-              {item.kind === 'torrent' ? raw.state : raw.state.toUpperCase()} · ↓ {formatSpeed(raw.downBps || 0)}
-              {item.kind === 'torrent' ? ` · ↑ ${formatSpeed(raw.upBps || 0)} · ETA ${formatEta(raw.etaSecs ?? -1)}` : ''}
+              {item.kind === 'torrent' ? raw.state : String(raw.state || '').toUpperCase()} · ↓ {formatSpeed(raw.downBps || 0)}
+              {item.kind === 'torrent'
+                ? ` · ↑ ${formatSpeed(raw.upBps || 0)} · ETA ${formatEta(raw.etaSecs ?? -1)}`
+                : ` · ${formatBytes(raw.downloaded ?? raw.downloadedBytes ?? 0)} / ${formatBytes(raw.size ?? raw.totalBytes ?? 0)}${(raw.eta ?? raw.etaSecs ?? -1) > 0 ? ` · ETA ${formatEta(raw.eta ?? raw.etaSecs)}` : ''}`}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6 }}>
+            {isVideoDownload && (
+              <button
+                className="btn btn-sm"
+                onClick={() => void handleFindSubtitles(raw.name || '', raw.size ?? raw.totalBytes ?? 0)}
+              >
+                <PixelIcon name="subtitles" size={14} /> Subs
+              </button>
+            )}
             {folder && (
               <button className="btn btn-sm" onClick={() => void desktop().showInFolder(folder)}>
                 <PixelIcon name="folder" size={14} /> Open Folder
@@ -120,12 +131,15 @@ export function DetailModal({
             <div style={{ maxHeight: 200, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 6 }}>
               {detail.files.map((f: any) => {
                 const isVideo = /\.(mp4|mkv|webm|avi|mov|m4v)$/i.test(f.path);
+                const doneBytes = f.progressBytes ?? f.downloadedBytes ?? 0;
+                const totalBytes = f.length || 0;
+                const pct = totalBytes > 0 ? Math.min(100, Math.round((doneBytes / totalBytes) * 100)) : 0;
                 return (
                   <div key={f.index} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, fontSize: 12 }}>
                     <div style={{ minWidth: 0, flex: 1 }}>
                       <div style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{f.path}</div>
                       <div className="mono" style={{ color: 'var(--text-muted)', fontSize: 11 }}>
-                        {formatBytes(f.downloadedBytes || 0)} / {formatBytes(f.length || 0)}
+                        {formatBytes(doneBytes)} / {formatBytes(totalBytes)} ({pct}%)
                       </div>
                     </div>
                     <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
