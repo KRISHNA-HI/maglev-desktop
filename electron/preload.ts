@@ -24,6 +24,8 @@ contextBridge.exposeInMainWorld('maglevDesktop', {
   pickTorrentFile: () => ipcRenderer.invoke('storage:pickTorrentFile'),
   openFile: (filePath: string) => ipcRenderer.invoke('storage:openFile', filePath),
   showInFolder: (targetPath: string) => ipcRenderer.invoke('storage:showInFolder', targetPath),
+  getSmartAppControlStatus: () => ipcRenderer.invoke('system:getSmartAppControlStatus'),
+  openSmartAppControl: () => ipcRenderer.invoke('system:openSmartAppControl'),
 
   // Engine lifecycle & calls
   engineInit: (config: Record<string, unknown>) => ipcRenderer.invoke('engine:init', config),

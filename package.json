@@ -1,6 +1,6 @@
 {
   "name": "maglev-desktop",
-  "version": "1.2.1",
+  "version": "1.2.2",
   "description": "Maglev Desktop — Torrent client, download manager, video downloader, subtitle finder & ad-free media-sniffing browser for Windows and macOS.",
   "license": "GPL-3.0-only",
   "main": "dist-electron/main.js",

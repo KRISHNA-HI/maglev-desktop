@@ -39,6 +39,8 @@ export function App() {
     headers?: { referer?: string | null; userAgent?: string | null; cookies?: string | null; name?: string | null };
   } | null>(null);
   const [detailItem, setDetailItem] = useState<{ kind: 'torrent' | 'download'; raw: any } | null>(null);
+  const [smartAppModal, setSmartAppModal] = useState<{ stateLabel: string } | null>(null);
+  const [smartAppDismissed, setSmartAppDismissed] = useState(false);
 
   // Apply Maglev theme & font tokens dynamically to CSS custom properties
   useEffect(() => {
@@ -77,9 +79,31 @@ export function App() {
     const t = await desktop().engineGetTelemetry();
     setTorrents(t.torrents ?? []);
     setDownloads(t.downloads ?? []);
-    setEngineAvailable(Boolean(t.engineAvailable));
+    const avail = Boolean(t.engineAvailable);
+    setEngineAvailable(avail);
     setEngineError(t.engineError ?? null);
+    if (avail) setSmartAppModal(null);
   }, []);
+
+  useEffect(() => {
+    if (desktop().platform !== 'win32' || engineAvailable || !engineError || smartAppDismissed) return;
+    let cancelled = false;
+    void (async () => {
+      const status = await desktop().getSmartAppControlStatus().catch(() => null);
+      if (cancelled) return;
+      const isPolicyActive = status?.state === 1 || status?.state === 2;
+      const isBlockedLoadError =
+        /application control|smart app|blocked|ERR_DLOPEN_FAILED|initialization routine failed|specified module/i.test(
+          engineError,
+        );
+      if (isPolicyActive || isBlockedLoadError) {
+        setSmartAppModal({ stateLabel: status?.label ?? 'unknown' });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [engineAvailable, engineError, smartAppDismissed]);
 
   useEffect(() => {
     void (async () => {
@@ -253,6 +277,76 @@ export function App() {
           onClose={() => setDetailItem(null)}
           onRefresh={() => void refreshTelemetry()}
         />
+      )}
+
+      {smartAppModal && !engineAvailable && (
+        <div
+          className="modal-backdrop"
+          onClick={() => {
+            setSmartAppDismissed(true);
+            setSmartAppModal(null);
+          }}
+        >
+          <div className="modal-card" style={{ width: 'min(520px, 100%)' }} onClick={(e) => e.stopPropagation()}>
+            <div className="heading" style={{ fontSize: 16, fontWeight: 700, color: 'var(--warning)' }}>
+              {smartAppModal.stateLabel === 'on' || smartAppModal.stateLabel === 'eval'
+                ? 'Windows Smart App Control is Active'
+                : 'Native Engine Blocked by Windows'}
+            </div>
+            <div style={{ fontSize: 13, lineHeight: 1.5, color: 'var(--text)' }}>
+              Maglev&apos;s native Rust download &amp; torrent engine (<code>maglev_node.node</code>) is unsigned, so
+              Windows Smart App Control / App Control blocked it from loading (which can also trigger the Windows
+              &ldquo;Get an app from Microsoft Store&rdquo; prompt).
+            </div>
+            <div style={{ fontSize: 12, color: 'var(--text-muted)', lineHeight: 1.45 }}>
+              Turn <strong>Smart App Control</strong> to <strong>Off</strong> in Windows Security, then click{' '}
+              <strong>Retry Engine</strong> (or restart Maglev).
+            </div>
+            {engineError && (
+              <div
+                className="mono"
+                style={{
+                  fontSize: 11,
+                  color: 'var(--text-muted)',
+                  background: 'var(--surface-raised)',
+                  padding: '8px 10px',
+                  borderRadius: 6,
+                  wordBreak: 'break-word',
+                  maxHeight: 90,
+                  overflowY: 'auto',
+                }}
+              >
+                {engineError}
+              </div>
+            )}
+            <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, justifyContent: 'flex-end', marginTop: 4 }}>
+              <button
+                className="btn btn-sm"
+                onClick={() => {
+                  setSmartAppDismissed(true);
+                  setSmartAppModal(null);
+                }}
+              >
+                Dismiss
+              </button>
+              <button
+                className="btn btn-sm"
+                onClick={async () => {
+                  await maglevEngine.init();
+                  await refreshTelemetry();
+                }}
+              >
+                Retry Engine
+              </button>
+              <button
+                className="btn btn-sm btn-primary"
+                onClick={() => void desktop().openSmartAppControl()}
+              >
+                Open Smart App Control Settings
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

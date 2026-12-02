@@ -30,10 +30,10 @@ Licensed under **GPL-3.0-only** — see [LICENSE](LICENSE).
 ### Option 1: Prebuilt Releases (Recommended)
 Grab the latest build from the **[Releases](https://github.com/KRISHNA-HI/maglev-desktop/releases/latest)** page:
 - **Windows:**
-  - `Maglev.Setup.1.2.1.exe` — standard Windows installer
-  - `Maglev.1.2.1.exe` — portable version (no install needed, just run it)
+  - `Maglev.Setup.1.2.2.exe` — standard Windows installer
+  - `Maglev.1.2.2.exe` — portable version (no install needed, just run it)
 - **macOS:**
-  - `Maglev-1.2.1-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
+  - `Maglev-1.2.2-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
 
 > **Note on unsigned builds:** Because these community builds aren't signed with a paid Apple/Microsoft developer certificate yet:
 > - **Windows:** SmartScreen may say *"Windows protected your PC"* — click **More info → Run anyway**. (If Windows 11 **Smart App Control** is enabled in strict mode, it blocks unsigned `.node` native addons.)
