@@ -12,12 +12,6 @@ export interface MaglevDesktopApi {
   pickTorrentFile(): Promise<string | null>;
   openFile(filePath: string): Promise<{ ok: boolean; error?: string }>;
   showInFolder(targetPath: string): Promise<void>;
-  getSmartAppControlStatus(): Promise<{
-    supported: boolean;
-    state: 0 | 1 | 2 | null;
-    label: 'off' | 'on' | 'eval' | 'unknown' | 'unsupported';
-  }>;
-  openSmartAppControl(): Promise<boolean>;
   engineInit(config: Record<string, unknown>): Promise<any>;
   engineShutdown(): Promise<any>;
   engineRestart(config: Record<string, unknown>): Promise<any>;

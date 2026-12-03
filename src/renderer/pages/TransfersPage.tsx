@@ -104,14 +104,7 @@ export function TransfersPage({
               {engineError || 'Build native/maglev-node to enable torrent & HTTP downloads.'}
             </div>
           </div>
-          <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
-            {desktop().platform === 'win32' && (
-              <button className="btn btn-sm" onClick={() => void desktop().openSmartAppControl()}>
-                Smart App Control
-              </button>
-            )}
-            <button className="btn btn-sm" onClick={() => void maglevEngine.init()}>Retry Engine</button>
-          </div>
+          <button className="btn btn-sm" onClick={() => void maglevEngine.init()}>Retry Engine</button>
         </div>
       )}
 

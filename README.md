@@ -30,14 +30,18 @@ Licensed under **GPL-3.0-only** — see [LICENSE](LICENSE).
 ### Option 1: Prebuilt Releases (Recommended)
 Grab the latest build from the **[Releases](https://github.com/KRISHNA-HI/maglev-desktop/releases/latest)** page:
 - **Windows:**
-  - `Maglev.Setup.1.2.2.exe` — standard Windows installer
-  - `Maglev.1.2.2.exe` — portable version (no install needed, just run it)
+  - `Maglev.Setup.1.2.3.exe` — standard Windows installer
+  - `Maglev.1.2.3.exe` — portable version (no install needed, just run it)
 - **macOS:**
-  - `Maglev-1.2.2-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
+  - `Maglev-1.2.3-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
 
-> **Note on unsigned builds:** Because these community builds aren't signed with a paid Apple/Microsoft developer certificate yet:
-> - **Windows:** SmartScreen may say *"Windows protected your PC"* — click **More info → Run anyway**. (If Windows 11 **Smart App Control** is enabled in strict mode, it blocks unsigned `.node` native addons.)
-> - **macOS:** If macOS says the app is damaged or from an unidentified developer, run:
+> **Important before running unsigned builds:** Because these community builds aren't signed with a paid Microsoft/Apple developer certificate yet:
+> - **Windows — Smart App Control (Windows 11):** Turn **Smart App Control** to **Off** before opening Maglev (**Windows Security → App & browser control → Smart App Control → Off**), otherwise Windows will block the `.exe` and its native `.node` engine from running. *(Note: once switched Off, Windows 11 requires a reset to turn Smart App Control back On.)*
+> - **Windows — SmartScreen:** If Windows says *"Windows protected your PC"*, click **More info → Run anyway**, or unblock the downloaded file in **PowerShell**:
+>   ```powershell
+>   Unblock-File "$HOME\Downloads\Maglev.1.2.3.exe"
+>   ```
+> - **macOS — Gatekeeper:** If macOS says the app is damaged or from an unidentified developer, run in **Terminal**:
 >   ```bash
 >   xattr -cr /Applications/Maglev.app
 >   ```
@@ -50,17 +54,18 @@ To keep the installer slim, `yt-dlp` and `ffmpeg` aren't baked into the `.exe` /
 
 ---
 
-## Building from Source
+## Option 2: Building & Running from Source (Node.js)
 
-If you prefer to compile everything yourself (or contribute):
+If you prefer to build and run the app yourself with Node.js (or contribute):
 
 ### Prerequisites
 - **Node.js 22+** and **npm**
 - **Rust** (`rustup` / `cargo`)
-- **Windows:** Visual Studio 2022 Build Tools (*Desktop development with C++* workload)
+- **Windows:** Visual Studio 2022 Build Tools (*Desktop development with C++* workload) — *note: Windows 11 Smart App Control in **On** mode will still block unsigned locally-compiled `.node` addons*
 - **macOS:** Xcode Command Line Tools (`xcode-select --install`)
 
-### Build & Run
+### Build & Run — Windows (PowerShell) & macOS (Terminal)
+Run the following in **PowerShell** (Windows) or **Terminal** (macOS):
 ```bash
 git clone https://github.com/KRISHNA-HI/maglev-desktop.git
 cd maglev-desktop

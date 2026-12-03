@@ -1,38 +1,6 @@
-import { execFile } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
-import { promisify } from 'node:util';
 import { BrowserWindow, Menu, Tray, app, ipcMain, nativeImage, powerMonitor, shell } from 'electron';
-
-const execFileAsync = promisify(execFile);
-
-export interface SmartAppControlStatus {
-  supported: boolean;
-  state: 0 | 1 | 2 | null;
-  label: 'off' | 'on' | 'eval' | 'unknown' | 'unsupported';
-}
-
-async function getSmartAppControlStatus(): Promise<SmartAppControlStatus> {
-  if (process.platform !== 'win32') {
-    return { supported: false, state: null, label: 'unsupported' };
-  }
-  try {
-    const { stdout } = await execFileAsync(
-      'reg',
-      ['query', 'HKLM\\SYSTEM\\CurrentControlSet\\Control\\CI\\Policy', '/v', 'VerifiedAndReputablePolicyState'],
-      { windowsHide: true, timeout: 3000 },
-    );
-    const match = stdout.match(/VerifiedAndReputablePolicyState\s+REG_DWORD\s+0x([0-9a-fA-F]+)/i);
-    if (!match) return { supported: true, state: null, label: 'unknown' };
-    const val = parseInt(match[1], 16);
-    if (val === 0) return { supported: true, state: 0, label: 'off' };
-    if (val === 1) return { supported: true, state: 1, label: 'on' };
-    if (val === 2) return { supported: true, state: 2, label: 'eval' };
-    return { supported: true, state: null, label: 'unknown' };
-  } catch {
-    return { supported: true, state: null, label: 'unknown' };
-  }
-}
 import { DomainBlocklist } from './blocklist';
 import { DesktopBrowserManager } from './browserManager';
 import { DesktopEngineHost } from './engineHost';
@@ -189,19 +157,6 @@ function bootstrap(): void {
   ipcMain.handle('storage:pickTorrentFile', () => storage.pickTorrentFile());
   ipcMain.handle('storage:openFile', (_e, filePath: string) => storage.openFile(filePath));
   ipcMain.handle('storage:showInFolder', (_e, targetPath: string) => storage.showInFolder(targetPath));
-  ipcMain.handle('system:getSmartAppControlStatus', () => getSmartAppControlStatus());
-  ipcMain.handle('system:openSmartAppControl', async () => {
-    if (process.platform !== 'win32') return false;
-    for (const uri of ['windowsdefender://smartapp/', 'windowsdefender://appbrowser/', 'ms-settings:windowsdefender']) {
-      try {
-        await shell.openExternal(uri);
-        return true;
-      } catch {
-        // try next URI
-      }
-    }
-    return false;
-  });
 
   // Engine IPC
   ipcMain.handle('engine:init', (_e, config: Record<string, unknown>) => engineHost.init(config));
