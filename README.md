@@ -36,7 +36,7 @@ Grab the latest build from the **[Releases](https://github.com/KRISHNA-HI/maglev
   - `Maglev-1.2.3-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
 
 > **Important before running unsigned builds:** Because these community builds aren't signed with a paid Microsoft/Apple developer certificate yet:
-> - **Windows — Smart App Control (Windows 11):** Turn **Smart App Control** to **Off** before opening Maglev (**Windows Security → App & browser control → Smart App Control → Off**), otherwise Windows will block the `.exe` and its native `.node` engine from running. *(Note: once switched Off, Windows 11 requires a reset to turn Smart App Control back On.)*
+> - **Windows — Smart App Control (Windows 11):** Turn **Smart App Control** to **Off** before opening Maglev (**Windows Security → App & browser control → Smart App Control → Off**), otherwise Windows will block the `.exe` and its native `.node` engine from running. You can switch it back **On** anytime from the same settings page *(some older Windows 11 builds require a reset to re-enable it)*.
 > - **Windows — SmartScreen:** If Windows says *"Windows protected your PC"*, click **More info → Run anyway**, or unblock the downloaded file in **PowerShell**:
 >   ```powershell
 >   Unblock-File "$HOME\Downloads\Maglev.1.2.3.exe"
