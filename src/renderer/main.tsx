@@ -12,8 +12,10 @@ import { hydrateKvStore } from '../shims/kv-store';
 import { App } from './App';
 import './styles.css';
 
+const kvReady = hydrateKvStore();
+
 async function start() {
-  await hydrateKvStore();
+  await kvReady;
   const rootEl = document.getElementById('root');
   if (!rootEl) return;
   createRoot(rootEl).render(

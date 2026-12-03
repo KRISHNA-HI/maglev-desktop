@@ -19,7 +19,6 @@ export class VideoSitesManager {
 
   constructor(userDataDir: string) {
     this.binDir = path.join(userDataDir, 'bin');
-    fs.mkdirSync(this.binDir, { recursive: true });
   }
 
   private ytDlpAssetName(): string {
@@ -113,6 +112,7 @@ export class VideoSitesManager {
         return { ok: false, error: 'Downloaded yt-dlp binary failed SHA-256 verification' };
       }
 
+      fs.mkdirSync(this.binDir, { recursive: true });
       const targetPath = path.join(this.binDir, assetName);
       const tmpPath = `${targetPath}.tmp`;
       fs.writeFileSync(tmpPath, buf);

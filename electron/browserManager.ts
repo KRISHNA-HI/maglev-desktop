@@ -360,6 +360,7 @@ export class DesktopBrowserManager {
   }
 
   createTab(initialUrl = 'https://duckduckgo.com', privateMode = false): BrowserTabState {
+    void this.blocklist.ensureLoaded();
     const id = crypto.randomUUID().slice(0, 8);
     const partition = privateMode ? `maglev-private-${id}` : 'persist:maglev-browser';
     this.hookPartition(partition);

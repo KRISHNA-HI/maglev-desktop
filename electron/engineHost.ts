@@ -40,11 +40,7 @@ export class DesktopEngineHost {
   constructor(
     private readonly storage: DesktopStorage,
     private readonly videoSites: VideoSitesManager,
-  ) {
-    const loaded = loadNativeBinding();
-    this.binding = loaded.binding;
-    this.bindingError = loaded.error;
-  }
+  ) {}
 
   getEngineAvailability(): { available: boolean; error: string | null } {
     return { available: this.binding !== null && this.initialized, error: this.bindingError };

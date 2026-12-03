@@ -66,8 +66,6 @@ app.on('open-file', (event, filePath) => {
   dispatchExternalUri(filePath);
 });
 
-app.setAsDefaultProtocolClient('magnet');
-
 function bootstrap(): void {
   const storage = new DesktopStorage();
   const blocklist = new DomainBlocklist();
@@ -75,8 +73,6 @@ function bootstrap(): void {
   const engineHost = new DesktopEngineHost(storage, videoSites);
 
   const iconPath = resolveIconPath();
-  const appIcon = iconPath ? nativeImage.createFromPath(iconPath) : undefined;
-
   const isSmokeTest = process.argv.includes('--smoke-test');
 
   mainWindow = new BrowserWindow({
@@ -87,7 +83,7 @@ function bootstrap(): void {
     show: !isSmokeTest,
     backgroundColor: '#05070A',
     title: 'Maglev',
-    icon: appIcon,
+    icon: iconPath,
     webPreferences: {
       contextIsolation: true,
       nodeIntegration: false,
@@ -232,38 +228,6 @@ function bootstrap(): void {
     },
   );
 
-  // Tray setup
-  if (appIcon) {
-    tray = new Tray(appIcon.resize({ width: 16, height: 16 }));
-    const contextMenu = Menu.buildFromTemplate([
-      {
-        label: 'Show Maglev',
-        click: () => {
-          mainWindow?.show();
-          mainWindow?.focus();
-        },
-      },
-      {
-        label: 'Open Downloads Folder',
-        click: () => void shell.openPath(storage.defaultDownloadDir),
-      },
-      { type: 'separator' },
-      {
-        label: 'Quit Maglev',
-        click: () => {
-          isQuitting = true;
-          app.quit();
-        },
-      },
-    ]);
-    tray.setToolTip('Maglev');
-    tray.setContextMenu(contextMenu);
-    tray.on('double-click', () => {
-      mainWindow?.show();
-      mainWindow?.focus();
-    });
-  }
-
   mainWindow.on('close', (e) => {
     const telemetry = engineHost.getLatestTelemetry();
     const hasActive =
@@ -294,9 +258,54 @@ function bootstrap(): void {
       emitToRenderer('app:externalUri', uri);
     }
     pendingExternalUris = [];
+
+    setImmediate(() => {
+      void blocklist.ensureLoaded();
+      if (iconPath && !tray) {
+        const appIcon = nativeImage.createFromPath(iconPath);
+        if (!appIcon.isEmpty()) {
+          tray = new Tray(appIcon.resize({ width: 16, height: 16 }));
+          const contextMenu = Menu.buildFromTemplate([
+            {
+              label: 'Show Maglev',
+              click: () => {
+                mainWindow?.show();
+                mainWindow?.focus();
+              },
+            },
+            {
+              label: 'Open Downloads Folder',
+              click: () => void shell.openPath(storage.defaultDownloadDir),
+            },
+            { type: 'separator' },
+            {
+              label: 'Quit Maglev',
+              click: () => {
+                isQuitting = true;
+                app.quit();
+              },
+            },
+          ]);
+          tray.setToolTip('Maglev');
+          tray.setContextMenu(contextMenu);
+          tray.on('double-click', () => {
+            mainWindow?.show();
+            mainWindow?.focus();
+          });
+        }
+      }
+    });
+
+    setTimeout(() => {
+      if (!app.isDefaultProtocolClient('magnet')) {
+        app.setAsDefaultProtocolClient('magnet');
+      }
+    }, 1500);
+
     if (isSmokeTest) {
       const deadline = Date.now() + 8000;
-      const pollReady = () => {
+      const pollReady = async () => {
+        await blocklist.ensureLoaded();
         const avail = engineHost.getEngineAvailability();
         if (avail.available || avail.error || Date.now() >= deadline) {
           console.log(
@@ -312,9 +321,9 @@ function bootstrap(): void {
           app.quit();
           return;
         }
-        setTimeout(pollReady, 200);
+        setTimeout(() => void pollReady(), 200);
       };
-      setTimeout(pollReady, 200);
+      setTimeout(() => void pollReady(), 200);
     }
   });
 

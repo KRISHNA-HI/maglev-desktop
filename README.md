@@ -30,16 +30,16 @@ Licensed under **GPL-3.0-only** — see [LICENSE](LICENSE).
 ### Option 1: Prebuilt Releases (Recommended)
 Grab the latest build from the **[Releases](https://github.com/KRISHNA-HI/maglev-desktop/releases/latest)** page:
 - **Windows:**
-  - `Maglev.Setup.1.2.3.exe` — standard Windows installer
-  - `Maglev.1.2.3.exe` — portable version (no install needed, just run it)
+  - `Maglev.Setup.1.2.4.exe` — standard Windows installer *(fastest launch — starts in ~1s)*
+  - `Maglev.1.2.4.exe` — portable version *(no install needed, unpacks to `%TEMP%` on each launch)*
 - **macOS:**
-  - `Maglev-1.2.3-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
+  - `Maglev-1.2.4-arm64.dmg` — open the `.dmg` and drag **Maglev** into **Applications**
 
 > **Important before running unsigned builds:** Because these community builds aren't signed with a paid Microsoft/Apple developer certificate yet:
 > - **Windows — Smart App Control (Windows 11):** Turn **Smart App Control** to **Off** before opening Maglev (**Windows Security → App & browser control → Smart App Control → Off**), otherwise Windows will block the `.exe` and its native `.node` engine from running. You can switch it back **On** anytime from the same settings page *(some older Windows 11 builds require a reset to re-enable it)*.
 > - **Windows — SmartScreen:** If Windows says *"Windows protected your PC"*, click **More info → Run anyway**, or unblock the downloaded file in **PowerShell**:
 >   ```powershell
->   Unblock-File "$HOME\Downloads\Maglev.1.2.3.exe"
+>   Unblock-File "$HOME\Downloads\Maglev.1.2.4.exe"
 >   ```
 > - **macOS — Gatekeeper:** If macOS says the app is damaged or from an unidentified developer, run in **Terminal**:
 >   ```bash

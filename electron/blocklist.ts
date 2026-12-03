@@ -11,10 +11,8 @@ export class DomainBlocklist {
   private allowHosts: Set<string> = new Set();
   private customDomains: Set<string> = new Set();
   private enabled = true;
-
-  constructor() {
-    this.loadBuiltIn();
-  }
+  private loaded = false;
+  private loadPromise: Promise<void> | null = null;
 
   private resolveResource(filename: string): string | null {
     const appRoot = app.getAppPath();
@@ -29,18 +27,61 @@ export class DomainBlocklist {
   }
 
   private parseInto(target: Set<string>, content: string): void {
-    for (const rawLine of content.split(/\r?\n/)) {
-      let line = rawLine.trim();
-      if (!line || line.startsWith('#') || line.startsWith('!')) continue;
-      const hash = line.indexOf('#');
-      if (hash >= 0) line = line.slice(0, hash).trim();
-      if (!line) continue;
+    const len = content.length;
+    let pos = 0;
+    while (pos < len) {
+      let end = content.indexOf('\n', pos);
+      if (end === -1) end = len;
+      let line = content.slice(pos, end);
+      pos = end + 1;
+
+      const commentIdx = line.indexOf('#');
+      if (commentIdx >= 0) line = line.slice(0, commentIdx);
+      line = line.trim();
+      if (!line || line.charCodeAt(0) === 33 /* '!' */) continue;
+
       // Hosts format: `0.0.0.0 domain.com` or `127.0.0.1 domain.com`
-      const parts = line.split(/\s+/);
-      const host = (parts.length >= 2 ? parts[1] : parts[0]).toLowerCase();
+      let sep = -1;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line.charCodeAt(i);
+        if (ch === 32 || ch === 9) {
+          sep = i;
+          break;
+        }
+      }
+      const rawHost = sep >= 0 ? line.slice(sep + 1).trimStart() : line;
+      let hostEnd = rawHost.length;
+      for (let i = 0; i < rawHost.length; i++) {
+        const ch = rawHost.charCodeAt(i);
+        if (ch === 32 || ch === 9) {
+          hostEnd = i;
+          break;
+        }
+      }
+      const host = (hostEnd < rawHost.length ? rawHost.slice(0, hostEnd) : rawHost).toLowerCase();
       if (!host || host === 'localhost' || host === '0.0.0.0' || host === '127.0.0.1') continue;
       target.add(host);
     }
+  }
+
+  async ensureLoaded(): Promise<void> {
+    if (this.loaded) return;
+    if (this.loadPromise) return this.loadPromise;
+    this.loadPromise = (async () => {
+      this.domains.clear();
+      for (const name of ['blocklist.txt', 'miners.txt']) {
+        const p = this.resolveResource(name);
+        if (!p) continue;
+        try {
+          const text = await fs.promises.readFile(p, 'utf8');
+          this.parseInto(this.domains, text);
+        } catch {
+          // ignore unreadable list
+        }
+      }
+      this.loaded = true;
+    })();
+    return this.loadPromise;
   }
 
   loadBuiltIn(): void {
@@ -54,6 +95,7 @@ export class DomainBlocklist {
         // ignore unreadable list
       }
     }
+    this.loaded = true;
   }
 
   setEnabled(enabled: boolean): void {
